@@ -1,0 +1,11 @@
+import { Injectable } from '@nestjs/common';
+import { DashboardRepository } from './dashboard.repository';
+
+@Injectable()
+export class DashboardService {
+  constructor(private readonly dashboardRepository: DashboardRepository) {}
+
+  getInsights(vendorId: string) {
+    return this.dashboardRepository.getInsights(vendorId);
+  }
+}

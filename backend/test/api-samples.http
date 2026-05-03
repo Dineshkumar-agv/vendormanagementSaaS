@@ -1,0 +1,82 @@
+### Request OTP
+POST http://localhost:3000/api/v1/auth/request-otp
+Content-Type: application/json
+
+{
+  "name": "Demo Vendor",
+  "mobile": "9876543210"
+}
+
+### Login
+POST http://localhost:3000/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "name": "Demo Vendor",
+  "mobile": "9876543210",
+  "otp": "123456"
+}
+
+### Create Customer
+POST http://localhost:3000/api/v1/customers
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Ravi Construction",
+  "mobile": "9876501234",
+  "address": "Warehouse Road, Bengaluru"
+}
+
+### Create Delivery Order
+POST http://localhost:3000/api/v1/orders
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "customerId": "{{customerId}}",
+  "fulfillmentType": "DELIVERY",
+  "totalAmount": 25000,
+  "creditDays": 7,
+  "driverName": "Mahesh",
+  "deliveryVehicleNumber": "KA01AB1234",
+  "items": [
+    {
+      "materialName": "Cement Bags",
+      "quantity": 100,
+      "price": 250
+    }
+  ]
+}
+
+### Create Pickup Order
+POST http://localhost:3000/api/v1/orders
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "customerId": "{{customerId}}",
+  "fulfillmentType": "PICKUP",
+  "totalAmount": 18000,
+  "creditDays": 3,
+  "pickupPersonName": "Suresh",
+  "pickupMobile": "9876509876",
+  "pickupVehicleNumber": "KA03CD9876",
+  "items": [
+    {
+      "materialName": "Steel Rods",
+      "quantity": 40,
+      "price": 450
+    }
+  ]
+}
+
+### Add Payment
+POST http://localhost:3000/api/v1/payments/{{orderId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "amountPaid": 5000,
+  "paymentMode": "UPI"
+}

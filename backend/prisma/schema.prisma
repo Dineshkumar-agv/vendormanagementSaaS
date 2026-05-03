@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  VENDOR
+  STAFF
+  ADMIN
+}
+
+enum FulfillmentType {
+  DELIVERY
+  PICKUP
+}
+
+enum OrderStatus {
+  CREATED
+  READY_FOR_PICKUP
+  DISPATCHED
+  DELIVERED
+  PICKED_UP
+  CANCELLED
+}
+
+enum DeliveryStatus {
+  ASSIGNED
+  DISPATCHED
+  DELIVERED
+}
+
+enum PickupStatus {
+  READY
+  PICKED_UP
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CARD
+  CHEQUE
+  CREDIT_ADJUSTMENT
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  mobile    String   @unique
+  role      UserRole @default(VENDOR)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  customers Customer[] @relation("VendorCustomers")
+  orders    Order[]    @relation("VendorOrders")
+
+  @@map("users")
+}
+
+model Customer {
+  id       String @id @default(uuid())
+  vendorId String @map("vendor_id")
+  name     String
+  mobile   String
+  address  String
+
+  vendor User    @relation("VendorCustomers", fields: [vendorId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@unique([vendorId, mobile])
+  @@index([vendorId])
+  @@map("customers")
+}
+
+model Order {
+  id              String          @id @default(uuid())
+  vendorId        String          @map("vendor_id")
+  customerId      String          @map("customer_id")
+  fulfillmentType FulfillmentType @map("fulfillment_type")
+  status          OrderStatus     @default(CREATED)
+  totalAmount     Decimal         @map("total_amount") @db.Decimal(12, 2)
+  creditDays      Int             @map("credit_days")
+  dueDate         DateTime        @map("due_date")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  vendor    User        @relation("VendorOrders", fields: [vendorId], references: [id], onDelete: Cascade)
+  customer  Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items     OrderItem[]
+  delivery  Delivery?
+  pickup    Pickup?
+  payments  Payment[]
+
+  @@index([vendorId, createdAt])
+  @@index([vendorId, dueDate])
+  @@index([vendorId, fulfillmentType, status])
+  @@index([customerId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String  @id @default(uuid())
+  orderId      String  @map("order_id")
+  materialName String  @map("material_name")
+  quantity     Decimal @db.Decimal(12, 3)
+  price        Decimal @db.Decimal(12, 2)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Delivery {
+  id            String         @id @default(uuid())
+  orderId       String         @unique @map("order_id")
+  driverName    String         @map("driver_name")
+  vehicleNumber String         @map("vehicle_number")
+  dispatchTime  DateTime?      @map("dispatch_time")
+  deliveryTime  DateTime?      @map("delivery_time")
+  status        DeliveryStatus @default(ASSIGNED)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("deliveries")
+}
+
+model Pickup {
+  id               String       @id @default(uuid())
+  orderId          String       @unique @map("order_id")
+  pickupPersonName String       @map("pickup_person_name")
+  mobile           String
+  vehicleNumber    String       @map("vehicle_number")
+  pickupTime       DateTime?    @map("pickup_time")
+  status           PickupStatus @default(READY)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("pickups")
+}
+
+model Payment {
+  id          String      @id @default(uuid())
+  orderId     String      @map("order_id")
+  amountPaid  Decimal     @map("amount_paid") @db.Decimal(12, 2)
+  paymentDate DateTime    @default(now()) @map("payment_date")
+  paymentMode PaymentMode @map("payment_mode")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([paymentDate])
+  @@map("payments")
+}
